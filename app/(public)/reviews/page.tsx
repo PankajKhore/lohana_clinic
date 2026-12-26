@@ -28,40 +28,24 @@ export default async function ReviewsPage() {
     include: { patient: { select: { user: { select: { name: true } } } } },
   });
 
-  const patient = session?.role === "PATIENT"
-    ? await prisma.patient.findUnique({ where: { userId: session.id }, select: { id: true } })
-    : null;
-  const myReviews = patient
-    ? await prisma.review.findMany({ where: { patientId: patient.id }, orderBy: { createdAt: "desc" } })
-    : [];
-
   return (
     <main className="mx-auto max-w-6xl px-5 py-16">
-      <h1 className="text-4xl font-bold">Patient reviews</h1>
-      <p className="mt-2 text-slate-600">Hear from our patients and share your experience.</p>
-
-      <div className="mt-8">
+      <header className="flex flex-wrap items-center justify-between gap-5">
+        <div>
+          <h1 className="text-4xl font-bold">Patient reviews</h1>
+          <p className="mt-2 text-slate-600">Hear from our patients and share your experience.</p>
+        </div>
         {session?.role === "PATIENT" ? (
           <ReviewDialog />
-        ) : (
-          <div className="rounded-2xl border border-slate-200 bg-[#f7fbfb] p-6">
-            <h2 className="text-xl font-bold">Share your experience</h2>
-            <p className="mt-1 text-sm text-slate-600">
-              {session
-                ? "Review submissions are available to patient accounts."
-                : "Sign in with a patient account to leave a rating and review."}
-            </p>
-            {!session && (
-              <Link href="/login" className="liquid-button mt-4 inline-flex px-5 py-3 text-sm font-bold text-white">
-                Patient sign in
-              </Link>
-            )}
-          </div>
-        )}
-      </div>
+        ) : !session ? (
+          <Link href="/login" className="liquid-button inline-flex px-5 py-3 text-sm font-bold text-white">
+            Patient sign in
+          </Link>
+        ) : null}
+      </header>
 
       <section className="mt-12">
-        <h2 className="text-2xl font-bold">Published reviews</h2>
+        <h2 className="text-2xl font-bold">Approved reviews</h2>
         {reviews.length ? (
           <div className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {reviews.map((review) => {
@@ -87,40 +71,19 @@ export default async function ReviewsPage() {
             })}
           </div>
         ) : (
-          <p className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
-            No published reviews yet.
-          </p>
+          <div className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+            <div className="mx-auto grid size-12 place-items-center rounded-full bg-[#edf7f8] text-[#087f8c]">
+              <Star size={22} />
+            </div>
+            <h3 className="mt-4 font-bold text-slate-800">No approved reviews yet</h3>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
+              {session?.role === "PATIENT"
+                ? "Once your review is approved, it will appear here for everyone to see."
+                : "Approved patient reviews will appear here."}
+            </p>
+          </div>
         )}
       </section>
-
-      {session?.role === "PATIENT" && (
-        <section className="mt-12">
-          <h2 className="text-2xl font-bold">Your submitted reviews</h2>
-          {myReviews.length ? (
-            <div className="mt-5 grid gap-4">
-              {myReviews.map((review) => (
-                <article key={review.id} className="rounded-xl border border-slate-200 bg-white p-5">
-                  <div className="flex items-center justify-between gap-4">
-                    <ReviewStars rating={review.rating} />
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold capitalize text-slate-600">
-                      {review.status === "PENDING" ? "Awaiting approval" : review.status.toLowerCase()}
-                    </span>
-                  </div>
-                  {review.title && <h3 className="mt-3 font-bold">{review.title}</h3>}
-                  <p className="mt-2 text-sm leading-6 text-slate-600">{review.comment}</p>
-                  <time className="mt-3 block text-xs text-slate-400" dateTime={review.createdAt.toISOString()}>
-                    {review.createdAt.toLocaleDateString()}
-                  </time>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-500">
-              You haven&apos;t submitted a review yet.
-            </p>
-          )}
-        </section>
-      )}
     </main>
   );
 }

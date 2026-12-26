@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { CalendarDays, Star } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ReviewForm } from "@/components/review-form";
@@ -16,13 +16,6 @@ export default async function PatientPage() {
         include: { service: true, dentist: { include: { user: true } } },
       })
     : [];
-  const reviews = patient
-    ? await prisma.review.findMany({
-        where: { patientId: patient.id },
-        orderBy: { createdAt: "desc" },
-      })
-    : [];
-
   return (
     <main className="mx-auto grid max-w-5xl gap-8 px-5 py-10">
       <section>
@@ -61,33 +54,6 @@ export default async function PatientPage() {
       </section>
 
       <div id="leave-review"><ReviewForm /></div>
-
-      <section>
-        <h2 className="text-xl font-bold">My reviews</h2>
-        {reviews.length ? (
-          <div className="mt-4 grid gap-3">
-            {reviews.map((review) => (
-              <article key={review.id} className="rounded-xl border border-slate-200 bg-white p-5">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex gap-1 text-amber-400" aria-label={`${review.rating} out of 5 stars`}>
-                    {Array.from({ length: 5 }, (_, index) => (
-                      <Star key={index} size={16} fill={index < review.rating ? "currentColor" : "none"} />
-                    ))}
-                  </div>
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold capitalize text-slate-600">
-                    {review.status.toLowerCase()}
-                  </span>
-                </div>
-                {review.title && <h3 className="mt-3 font-bold">{review.title}</h3>}
-                <p className="mt-2 text-sm leading-6 text-slate-600">{review.comment}</p>
-                <p className="mt-3 text-xs text-slate-400">{new Date(review.createdAt).toLocaleDateString()}</p>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-3 rounded-xl border border-dashed bg-white p-5 text-sm text-slate-500">You haven&apos;t submitted a review yet.</p>
-        )}
-      </section>
     </main>
   );
 }

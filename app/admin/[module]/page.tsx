@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { Plus, Search } from "lucide-react";
+import { getSession } from "@/lib/auth";
+import { Plus, Search, Star } from "lucide-react";
+import { ReviewModerationActions } from "@/components/review-moderation-actions";
 
 const titles: Record<string, string> = {
   patients: "Patients",
@@ -15,6 +17,93 @@ const titles: Record<string, string> = {
 export default async function ManagementPage({ params }: { params: Promise<{ module: string }> }) {
   const { module } = await params;
   if (!titles[module]) notFound();
+
+  if (module === "reviews") {
+    const [reviews, session] = await Promise.all([
+      prisma.review.findMany({
+        take: 100,
+        orderBy: { createdAt: "desc" },
+        include: { patient: { include: { user: { select: { name: true, email: true } } } } },
+      }),
+      getSession(),
+    ]);
+    const pendingCount = reviews.filter((review) => review.status === "PENDING").length;
+    const publishedCount = reviews.filter((review) => review.status === "APPROVED").length;
+
+    return (
+      <main className="p-5 lg:p-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold text-[#087f8c]">Moderation</p>
+            <h2 className="mt-1 text-2xl font-bold">Patient reviews</h2>
+            <p className="mt-1 text-sm text-slate-500">Approve reviews to publish them on the public reviews page.</p>
+          </div>
+          <div className="flex gap-3">
+            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+              <p className="text-xs text-slate-500">Pending</p>
+              <p className="mt-1 text-lg font-bold text-amber-600">{pendingCount}</p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+              <p className="text-xs text-slate-500">Published</p>
+              <p className="mt-1 text-lg font-bold text-emerald-700">{publishedCount}</p>
+            </div>
+          </div>
+        </div>
+
+        {reviews.length ? (
+          <div className="mt-6 grid gap-4 xl:grid-cols-2">
+            {reviews.map((review) => {
+              const statusLabel = review.status === "PENDING"
+                ? "Pending approval"
+                : review.status === "APPROVED"
+                  ? "Published"
+                  : review.status.toLowerCase();
+              const statusStyle = review.status === "APPROVED"
+                ? "bg-emerald-50 text-emerald-700"
+                : review.status === "PENDING"
+                  ? "bg-amber-50 text-amber-700"
+                  : "bg-slate-100 text-slate-600";
+
+              return (
+                <article key={review.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <div className="flex gap-0.5 text-amber-400" aria-label={`${review.rating} out of 5 stars`}>
+                        {Array.from({ length: 5 }, (_, index) => (
+                          <Star key={index} size={17} fill={index < review.rating ? "currentColor" : "none"} />
+                        ))}
+                      </div>
+                      <span className="text-sm font-bold text-slate-700">{review.rating}/5</span>
+                    </div>
+                    <span className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${statusStyle}`}>{statusLabel}</span>
+                  </div>
+                  {review.title && <h3 className="mt-4 text-lg font-bold text-slate-900">{review.title}</h3>}
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{review.comment}</p>
+                  <div className="mt-5 flex flex-col justify-between gap-4 border-t border-slate-100 pt-4 sm:flex-row sm:items-center">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">{review.patient.user.name}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">{review.patient.user.email}</p>
+                      <p className="mt-1 text-xs text-slate-400">{review.createdAt.toLocaleDateString()}</p>
+                    </div>
+                    {session?.role === "ADMIN" && (
+                      <ReviewModerationActions reviewId={review.id} status={review.status} />
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+            <Star className="mx-auto text-slate-300" size={28} />
+            <p className="mt-3 font-semibold text-slate-700">No reviews yet</p>
+            <p className="mt-1 text-sm text-slate-500">Patient submissions will appear here for moderation.</p>
+          </div>
+        )}
+      </main>
+    );
+  }
+
   let rows: { id:string; primary:string; secondary:string; meta:string; status:string }[] = [];
 
   if (module === "patients") {
@@ -29,9 +118,6 @@ export default async function ManagementPage({ params }: { params: Promise<{ mod
   } else if (module === "dentists") {
     const items = await prisma.dentist.findMany({ take:100, include:{user:true} });
     rows = items.map(i => ({ id:i.id, primary:i.user.name, secondary:i.specialization, meta:`${i.experience} years experience`, status:i.active ? "Active":"Inactive" }));
-  } else if (module === "reviews") {
-    const items = await prisma.review.findMany({ take:100, orderBy:{createdAt:"desc"}, include:{patient:{include:{user:true}}} });
-    rows = items.map(i => ({ id:i.id, primary:i.patient.user.name, secondary:"★".repeat(i.rating), meta:i.comment, status:i.status }));
   } else if (module === "emails") {
     const items = await prisma.emailNotification.findMany({ take:100, orderBy:{createdAt:"desc"} });
     rows = items.map(i => ({ id:i.id, primary:i.subject, secondary:i.recipientEmail, meta:i.error ?? "No errors", status:i.status }));

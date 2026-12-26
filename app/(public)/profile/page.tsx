@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
-import { Mail, Phone, UserRound } from "lucide-react";
+import { Mail, Phone, Star, UserRound } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { ReviewForm } from "@/components/review-form";
+import { ReviewDialog } from "@/components/review-dialog";
 
 export default async function ProfilePage() {
   const session = await getSession();
@@ -20,6 +20,12 @@ export default async function ProfilePage() {
     .join("")
     .toUpperCase() || "?";
   const appointmentsHref = session.role === "PATIENT" ? "/patient" : "/admin/appointments";
+  const patient = session.role === "PATIENT"
+    ? await prisma.patient.findUnique({ where: { userId: session.id }, select: { id: true } })
+    : null;
+  const reviews = patient
+    ? await prisma.review.findMany({ where: { patientId: patient.id }, orderBy: { createdAt: "desc" } })
+    : [];
 
   return (
     <main className="min-h-[650px] bg-gradient-to-b from-[#edf7f8] to-white px-5 py-12">
@@ -65,7 +71,48 @@ export default async function ProfilePage() {
           </div>
         </section>
         {session.role === "PATIENT" ? (
-          <div className="mt-8"><ReviewForm /></div>
+          <>
+            <div className="mt-8 flex justify-end"><ReviewDialog /></div>
+            <section className="mt-8">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-xl font-bold text-slate-900">Your reviews</h2>
+                  <p className="mt-1 text-sm text-slate-500">Submitted reviews stay here until they are approved.</p>
+                </div>
+                <a href="/reviews" className="text-sm font-semibold text-[#087f8c] hover:underline">View public reviews</a>
+              </div>
+              {reviews.length ? (
+                <div className="mt-4 grid gap-3">
+                  {reviews.map((review) => (
+                    <article key={review.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                          <div role="img" aria-label={`${review.rating} out of 5 stars`} className="flex gap-0.5 text-amber-400">
+                            {Array.from({ length: 5 }, (_, index) => (
+                              <Star key={index} size={16} fill={index < review.rating ? "currentColor" : "none"} />
+                            ))}
+                          </div>
+                          <span className="text-xs font-semibold text-slate-500">{review.rating}/5</span>
+                        </div>
+                        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${review.status === "APPROVED" ? "bg-emerald-50 text-emerald-700" : review.status === "PENDING" ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-600"}`}>
+                          {review.status === "PENDING" ? "Awaiting approval" : review.status === "APPROVED" ? "Published" : review.status.toLowerCase()}
+                        </span>
+                      </div>
+                      {review.title && <h3 className="mt-3 font-bold text-slate-900">{review.title}</h3>}
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{review.comment}</p>
+                      <time className="mt-3 block text-xs text-slate-400" dateTime={review.createdAt.toISOString()}>
+                        {review.createdAt.toLocaleDateString()}
+                      </time>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-500">
+                  You haven&apos;t submitted a review yet.
+                </p>
+              )}
+            </section>
+          </>
         ) : (
           <p className="mt-8 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
             Ratings and reviews can be submitted from a patient account.
