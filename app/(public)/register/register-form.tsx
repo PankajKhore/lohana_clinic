@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Brand } from "@/components/brand";
+import { PasswordInput } from "@/components/password-input";
 import { getApiErrorMessage } from "@/lib/api-error";
 
 export function RegisterForm() {
@@ -48,7 +49,10 @@ export function RegisterForm() {
           <label className="text-sm font-bold">Full name<input required name="name" className="mt-2 w-full rounded-[18px_18px_18px_30px] border px-3 py-3 font-normal" /></label>
           <label className="text-sm font-bold">Email<input required type="email" name="email" className="mt-2 w-full rounded-[18px_18px_18px_30px] border px-3 py-3 font-normal" /></label>
           <label className="text-sm font-bold">Phone<input required name="phone" className="mt-2 w-full rounded-[18px_18px_18px_30px] border px-3 py-3 font-normal" /></label>
-          <label className="text-sm font-bold">Password<input required type="password" minLength={8} name="password" className="mt-2 w-full rounded-[18px_18px_18px_30px] border px-3 py-3 font-normal" /></label>
+          <div>
+            <label htmlFor="register-password" className="text-sm font-bold">Password</label>
+            <PasswordInput id="register-password" required minLength={8} name="password" className="mt-2 w-full rounded-[18px_18px_18px_30px] border px-3 py-3 font-normal" />
+          </div>
           <button disabled={loading} className="liquid-button py-3.5 font-bold text-white disabled:opacity-60">{loading ? "Creating account..." : "Create account"}</button>
         </div>
         <p className="mt-5 text-center text-sm text-slate-600">

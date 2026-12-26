@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Brand } from "@/components/brand";
+import { PasswordInput } from "@/components/password-input";
 import { getApiErrorMessage } from "@/lib/api-error";
 
 export function LoginForm() {
@@ -46,7 +47,8 @@ export function LoginForm() {
         <p className="mt-1 text-sm text-slate-500">Sign in to manage your appointments.</p>
         {error && <div role="alert" className="mt-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
         <label className="mt-6 block text-sm font-bold">Email<input required type="email" name="email" className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 font-normal" /></label>
-        <label className="mt-4 block text-sm font-bold">Password<input required type="password" name="password" className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 font-normal" /></label>
+        <label htmlFor="login-password" className="mt-4 block text-sm font-bold">Password</label>
+        <PasswordInput id="login-password" required name="password" className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 font-normal" />
         <button disabled={loading} className="liquid-button mt-6 w-full py-3.5 font-bold text-white disabled:opacity-60">{loading ? "Signing in..." : "Sign in"}</button>
         <p className="mt-5 text-center text-sm text-slate-600">
           Don&apos;t have an account?{" "}

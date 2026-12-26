@@ -24,7 +24,6 @@ export default async function ReviewsPage() {
   const reviews = await prisma.review.findMany({
     where: { status: "APPROVED" },
     orderBy: { createdAt: "desc" },
-    take: 50,
     include: { patient: { select: { user: { select: { name: true } } } } },
   });
 

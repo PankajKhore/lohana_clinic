@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
-import { Plus, Search, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { ReviewModerationActions } from "@/components/review-moderation-actions";
+import { AdminManagement, type AdminModule, type AdminOption, type AdminRecord } from "@/components/admin-management";
 
 const titles: Record<string, string> = {
   patients: "Patients",
@@ -104,35 +105,209 @@ export default async function ManagementPage({ params }: { params: Promise<{ mod
     );
   }
 
-  let rows: { id:string; primary:string; secondary:string; meta:string; status:string }[] = [];
+  const session = await getSession();
+  const records: AdminRecord[] = [];
+  const options: { patients: AdminOption[]; dentists: AdminOption[]; services: AdminOption[] } = {
+    patients: [],
+    dentists: [],
+    services: [],
+  };
 
   if (module === "patients") {
-    const items = await prisma.patient.findMany({ take:100, orderBy:{createdAt:"desc"}, include:{user:true} });
-    rows = items.map(i => ({ id:i.id, primary:i.user.name, secondary:i.user.email, meta:i.user.phone ?? "No phone", status:i.user.active ? "Active":"Inactive" }));
+    const items = await prisma.patient.findMany({ take: 100, orderBy: { createdAt: "desc" }, include: { user: true } });
+    records.push(...items.map((item): AdminRecord => ({
+      id: item.id,
+      primary: item.user.name,
+      secondary: item.user.email,
+      meta: item.user.phone ?? "No phone",
+      status: item.user.active ? "Active" : "Inactive",
+      values: {
+        name: item.user.name,
+        email: item.user.email,
+        phone: item.user.phone ?? "",
+        dateOfBirth: item.dateOfBirth?.toISOString().slice(0, 10) ?? "",
+        address: item.address ?? "",
+        medicalNotes: item.medicalNotes ?? "",
+        active: item.user.active,
+      },
+      details: [
+        { label: "Name", value: item.user.name },
+        { label: "Email", value: item.user.email },
+        { label: "Phone", value: item.user.phone ?? "" },
+        { label: "Date of birth", value: item.dateOfBirth?.toLocaleDateString() ?? "" },
+        { label: "Address", value: item.address ?? "" },
+        { label: "Medical notes", value: item.medicalNotes ?? "" },
+        { label: "Account status", value: item.user.active ? "Active" : "Inactive" },
+        { label: "Patient since", value: item.createdAt.toLocaleDateString() },
+      ],
+    })));
   } else if (module === "appointments") {
-    const items = await prisma.appointment.findMany({ take:100, orderBy:{startAt:"desc"}, include:{patient:{include:{user:true}},dentist:{include:{user:true}},service:true} });
-    rows = items.map(i => ({ id:i.id, primary:i.patient.user.name, secondary:i.service.name, meta:new Date(i.startAt).toLocaleString(), status:i.status }));
+    const [items, patients, dentists, services] = await Promise.all([
+      prisma.appointment.findMany({
+        take: 100,
+        orderBy: { startAt: "desc" },
+        include: { patient: { include: { user: true } }, dentist: { include: { user: true } }, service: true },
+      }),
+      prisma.patient.findMany({ where: { user: { active: true } }, orderBy: { user: { name: "asc" } }, include: { user: true } }),
+      prisma.dentist.findMany({ orderBy: { user: { name: "asc" } }, include: { user: true } }),
+      prisma.service.findMany({ orderBy: { name: "asc" } }),
+    ]);
+    options.patients = patients.map((patient) => ({ id: patient.id, label: `${patient.user.name} · ${patient.user.email}` }));
+    options.dentists = dentists.map((dentist) => ({
+      id: dentist.id,
+      label: `${dentist.user.name}${dentist.active && dentist.user.active ? "" : " (inactive)"}`,
+      disabled: !dentist.active || !dentist.user.active,
+    }));
+    options.services = services.map((service) => ({
+      id: service.id,
+      label: `${service.name}${service.active ? "" : " (inactive)"}`,
+      disabled: !service.active,
+    }));
+    records.push(...items.map((item): AdminRecord => ({
+      id: item.id,
+      primary: item.patient.user.name,
+      secondary: `${item.service.name} · ${item.dentist.user.name}`,
+      meta: item.startAt.toLocaleString(),
+      status: item.status.replace("_", " "),
+      values: {
+        patientId: item.patientId,
+        dentistId: item.dentistId,
+        serviceId: item.serviceId,
+        startAt: item.startAt.toISOString(),
+        reason: item.reason ?? "",
+        notes: item.notes ?? "",
+        status: item.status,
+        rejectionReason: item.rejectionReason ?? "",
+      },
+      details: [
+        { label: "Patient", value: item.patient.user.name },
+        { label: "Patient email", value: item.patient.user.email },
+        { label: "Patient phone", value: item.patient.user.phone ?? "" },
+        { label: "Dentist", value: item.dentist.user.name },
+        { label: "Service", value: item.service.name },
+        { label: "Date and time", value: item.startAt.toLocaleString() },
+        { label: "Status", value: item.status.replace("_", " ") },
+        { label: "Reason", value: item.reason ?? "" },
+        { label: "Notes", value: item.notes ?? "" },
+        { label: "Rejection reason", value: item.rejectionReason ?? "" },
+      ],
+    })));
   } else if (module === "services") {
-    const items = await prisma.service.findMany({ take:100, orderBy:{name:"asc"} });
-    rows = items.map(i => ({ id:i.id, primary:i.name, secondary:i.category, meta:`$${Number(i.price).toFixed(2)} · ${i.duration} min`, status:i.active ? "Active":"Inactive" }));
+    const items = await prisma.service.findMany({ take: 100, orderBy: { name: "asc" } });
+    records.push(...items.map((item): AdminRecord => ({
+      id: item.id,
+      primary: item.name,
+      secondary: item.category,
+      meta: `$${Number(item.price).toFixed(2)} · ${item.duration} min`,
+      status: item.active ? "Active" : "Inactive",
+      values: {
+        name: item.name,
+        description: item.description,
+        price: Number(item.price),
+        duration: item.duration,
+        category: item.category,
+        imageUrl: item.imageUrl ?? "",
+        active: item.active,
+      },
+      details: [
+        { label: "Service", value: item.name },
+        { label: "Category", value: item.category },
+        { label: "Description", value: item.description },
+        { label: "Price", value: `$${Number(item.price).toFixed(2)}` },
+        { label: "Duration", value: `${item.duration} minutes` },
+        { label: "Image URL", value: item.imageUrl ?? "" },
+        { label: "Status", value: item.active ? "Active" : "Inactive" },
+      ],
+    })));
   } else if (module === "dentists") {
-    const items = await prisma.dentist.findMany({ take:100, include:{user:true} });
-    rows = items.map(i => ({ id:i.id, primary:i.user.name, secondary:i.specialization, meta:`${i.experience} years experience`, status:i.active ? "Active":"Inactive" }));
+    const items = await prisma.dentist.findMany({ take: 100, orderBy: { user: { name: "asc" } }, include: { user: true } });
+    records.push(...items.map((item): AdminRecord => ({
+      id: item.id,
+      primary: item.user.name,
+      secondary: item.specialization,
+      meta: `${item.experience} years experience`,
+      status: item.active && item.user.active ? "Active" : "Inactive",
+      values: {
+        name: item.user.name,
+        email: item.user.email,
+        phone: item.user.phone ?? "",
+        specialization: item.specialization,
+        experience: item.experience,
+        bio: item.bio ?? "",
+        imageUrl: item.imageUrl ?? "",
+        active: item.active && item.user.active,
+      },
+      details: [
+        { label: "Name", value: item.user.name },
+        { label: "Email", value: item.user.email },
+        { label: "Phone", value: item.user.phone ?? "" },
+        { label: "Specialization", value: item.specialization },
+        { label: "Experience", value: `${item.experience} years` },
+        { label: "Biography", value: item.bio ?? "" },
+        { label: "Image URL", value: item.imageUrl ?? "" },
+        { label: "Status", value: item.active && item.user.active ? "Active" : "Inactive" },
+      ],
+    })));
   } else if (module === "emails") {
-    const items = await prisma.emailNotification.findMany({ take:100, orderBy:{createdAt:"desc"} });
-    rows = items.map(i => ({ id:i.id, primary:i.subject, secondary:i.recipientEmail, meta:i.error ?? "No errors", status:i.status }));
+    const items = await prisma.emailNotification.findMany({ take: 100, orderBy: { createdAt: "desc" } });
+    records.push(...items.map((item): AdminRecord => ({
+      id: item.id,
+      primary: item.subject,
+      secondary: item.recipientEmail,
+      meta: item.error ?? item.createdAt.toLocaleString(),
+      status: item.status,
+      values: {},
+      details: [
+        { label: "Subject", value: item.subject },
+        { label: "Recipient", value: item.recipientName ? `${item.recipientName} · ${item.recipientEmail}` : item.recipientEmail },
+        { label: "Status", value: item.status },
+        { label: "Attempts", value: String(item.attempts) },
+        { label: "Created", value: item.createdAt.toLocaleString() },
+        { label: "Sent", value: item.sentAt?.toLocaleString() ?? "" },
+        { label: "Error", value: item.error ?? "" },
+        { label: "Message", value: item.body },
+      ],
+    })));
   } else if (module === "settings") {
-    const settings = await prisma.clinicSettings.findMany({ take:1 });
-    rows = settings.map(i => ({ id:i.id, primary:i.clinicName, secondary:i.email ?? "No email", meta:i.address ?? "No address", status:"Configured" }));
+    const settings = await prisma.clinicSettings.findFirst({ orderBy: { createdAt: "asc" } });
+    if (settings) records.push({
+      id: settings.id,
+      primary: settings.clinicName,
+      secondary: settings.email ?? "No email",
+      meta: settings.address ?? "No address",
+      status: "Configured",
+      values: {
+        clinicName: settings.clinicName,
+        logoUrl: settings.logoUrl ?? "",
+        phone: settings.phone ?? "",
+        email: settings.email ?? "",
+        address: settings.address ?? "",
+        workingHours: settings.workingHours ?? "",
+        slotDuration: settings.slotDuration,
+      },
+      details: [
+        { label: "Clinic name", value: settings.clinicName },
+        { label: "Logo URL", value: settings.logoUrl ?? "" },
+        { label: "Phone", value: settings.phone ?? "" },
+        { label: "Email", value: settings.email ?? "" },
+        { label: "Address", value: settings.address ?? "" },
+        { label: "Working hours", value: settings.workingHours ?? "" },
+        { label: "Appointment slot duration", value: `${settings.slotDuration} minutes` },
+      ],
+    });
   }
 
+  const managementModule = module as AdminModule;
+  const canManageAppointments = Boolean(session && ["ADMIN", "DENTIST", "RECEPTIONIST"].includes(session.role));
+  const canManageAdminData = session?.role === "ADMIN";
   return (
-    <main className="p-5 lg:p-8">
-      <div className="flex items-center justify-between gap-4"><div><p className="text-sm text-slate-500">Administration</p><h2 className="text-2xl font-bold">{titles[module]}</h2></div>{!["settings","emails","reviews"].includes(module) && <button className="liquid-button inline-flex items-center gap-2 px-4 py-2.5 text-sm font-bold text-white"><Plus size={17}/> Add new</button>}</div>
-      <div className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="flex items-center border-b px-5 py-4"><div className="flex w-full max-w-sm items-center gap-2 rounded-lg border px-3"><Search size={16} className="text-slate-400"/><input placeholder={`Search ${titles[module].toLowerCase()}`} className="w-full py-2.5 text-sm outline-none"/></div></div>
-        {rows.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">Name</th><th className="px-5 py-3">Details</th><th className="px-5 py-3">Additional</th><th className="px-5 py-3">Status</th><th className="px-5 py-3"/></tr></thead><tbody>{rows.map(row => <tr key={row.id} className="border-t"><td className="px-5 py-4 font-semibold">{row.primary}</td><td className="px-5 py-4 text-slate-500">{row.secondary}</td><td className="max-w-xs px-5 py-4 text-slate-500">{row.meta}</td><td className="px-5 py-4"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">{row.status}</span></td><td className="px-5 py-4 text-right text-xs font-bold text-[#087f8c]">Manage</td></tr>)}</tbody></table></div> : <div className="grid min-h-64 place-items-center text-center"><div><p className="font-bold">No records yet</p><p className="mt-1 text-sm text-slate-400">New records will appear here.</p></div></div>}
-      </div>
-    </main>
+    <AdminManagement
+      module={managementModule}
+      title={titles[module]}
+      records={records}
+      options={options}
+      canCreate={module === "appointments" ? canManageAppointments : module !== "emails" && canManageAdminData}
+      canEdit={module === "appointments" ? canManageAppointments : module !== "emails" && canManageAdminData}
+    />
   );
 }
