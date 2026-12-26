@@ -14,7 +14,7 @@ export async function sendEmail(options: { to: string; subject: string; html: st
       : undefined,
   });
   await transporter.sendMail({
-    from: process.env.SMTP_FROM ?? "Lohana Dental Clinic <no-reply@lohana-clinic.local>",
+    from: process.env.SMTP_FROM ?? "Dr. Lohana Dental Care <no-reply@lohana-dental.local>",
     ...options,
   });
   return { sent: true, error: null };
@@ -30,9 +30,9 @@ export function appointmentEmailTemplate(title: string, details: Record<string, 
   return `<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:Arial,sans-serif">
   <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px">
   <table width="600" style="max-width:600px;background:white;border-radius:16px;overflow:hidden">
-  <tr><td style="background:#087f8c;padding:24px 32px;color:white"><strong style="font-size:20px">Lohana Dental Clinic</strong></td></tr>
+  <tr><td style="background:#087f8c;padding:24px 32px;color:white"><strong style="font-size:20px">Dr. Lohana Dental Care</strong></td></tr>
   <tr><td style="padding:32px"><h1 style="font-size:22px;color:#0f172a">${title}</h1>
   <table width="100%" style="border-collapse:collapse;background:#f8fafc;border-radius:8px">${rows}</table>
-  <p style="color:#64748b;font-size:14px;margin-top:24px">For questions, contact our clinic at ${process.env.CLINIC_PHONE ?? "+1 (555) 000-0000"}.</p></td></tr>
+  <p style="color:#64748b;font-size:14px;margin-top:24px">For questions, contact our clinic at ${process.env.CLINIC_PHONE ?? "9669505588"}.</p></td></tr>
   </table></td></tr></table></body></html>`;
 }

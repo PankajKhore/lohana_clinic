@@ -21,10 +21,10 @@ async function main() {
     update: {},
     create: {
       id: "default",
-      clinicName: "Lohana Dental Clinic",
-      phone: "+1 (555) 000-0000",
-      email: "hello@lohanaclinic.com",
-      address: "284 Dental Avenue, Wellness District",
+      clinicName: "Dr. Lohana Dental Care",
+      phone: "9669505588",
+      email: null,
+      address: "Near Rajput Hostel, Harda",
       workingHours: "Mon-Fri: 8:00 AM - 6:00 PM",
       slotDuration: 30,
     },
@@ -36,10 +36,10 @@ async function main() {
     update: {},
     create: {
       email: "dentist@lohanaclinic.com",
-      name: "Dr. Maya Lohana",
+      name: "Dr. Mayank Lohana",
       passwordHash: dentistPassword,
       role: Role.DENTIST,
-      phone: "+1 (555) 101-2020",
+      phone: "9669505588",
     },
   });
   await prisma.dentist.upsert({
@@ -54,20 +54,27 @@ async function main() {
   });
 
   const services = [
-    ["Dental Checkup", "Comprehensive oral examination and preventive care.", 85, "Preventive"],
-    ["Teeth Cleaning", "Professional plaque and tartar removal.", 120, "Preventive"],
-    ["Teeth Whitening", "Safe in-clinic brightening for a confident smile.", 299, "Cosmetic"],
-    ["Dental Implants", "Durable, natural-looking tooth replacement.", 1800, "Restorative"],
-    ["Root Canal Treatment", "Gentle treatment to save infected teeth.", 650, "Restorative"],
-    ["Braces Treatment", "Modern orthodontic care for straighter teeth.", 2200, "Orthodontics"],
+    ["Teeth Whitening", "Safe, professional teeth whitening for a brighter smile.", 0, "Cosmetic"],
+    ["Cosmetic Procedures", "Personalized cosmetic treatments for a confident smile.", 0, "Cosmetic"],
+    ["Dental Implants", "Natural-looking and durable tooth replacement.", 0, "Restorative"],
+    ["Extractions", "Safe and comfortable tooth removal.", 0, "Surgical"],
+    ["Fillings and Sealants", "Protect and restore teeth affected by decay.", 0, "Restorative"],
+    ["Oral Surgery", "Careful surgical treatment planned for your needs.", 0, "Surgical"],
+    ["Root Canals", "Gentle treatment to preserve infected or damaged teeth.", 0, "Restorative"],
+    ["Teeth Cleaning", "Professional plaque and tartar removal.", 0, "Preventive"],
+    ["X-ray", "Detailed dental imaging for accurate diagnosis.", 0, "Diagnostic"],
   ] as const;
   for (const [name, description, price, category] of services) {
     await prisma.service.upsert({
       where: { name },
-      update: {},
+      update: { description, price, duration: 60, category, active: true },
       create: { name, description, price, duration: 60, category, active: true },
     });
   }
+  await prisma.service.updateMany({
+    where: { name: { notIn: services.map(([name]) => name) } },
+    data: { active: false },
+  });
 
   console.log(`Seeded administrator: ${admin.email}`);
   console.log("Dentist login: dentist@lohanaclinic.com / Dentist123!");

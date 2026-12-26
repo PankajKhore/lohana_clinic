@@ -213,7 +213,7 @@ model Payment {
 
 model ClinicSettings {
   id             String   @id @default(cuid())
-  clinicName     String   @default("Lohana Dental Clinic")
+  clinicName     String   @default("Dr. Lohana Dental Care")
   logoUrl        String?
   phone          String?
   email          String?

@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Lohana Dental Clinic",
+  title: "Dr. Lohana Dental Care",
   description: "Modern dental care and appointment management",
 };
 

@@ -28,7 +28,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     Time: appointment.startAt.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}),
   });
   try {
-    await sendEmail({to:appointment.patient.user.email,subject:`Appointment ${body.status.toLowerCase()} - Lohana Dental Clinic`,html});
+    await sendEmail({to:appointment.patient.user.email,subject:`Appointment ${body.status.toLowerCase()} - Dr. Lohana Dental Care`,html});
   } catch (error) {
     await prisma.emailNotification.create({data:{recipientEmail:appointment.patient.user.email,subject:`Appointment ${body.status}`,body:html,status:"FAILED",error:String(error),appointmentId:id}});
   }

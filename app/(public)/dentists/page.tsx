@@ -6,7 +6,7 @@ export default function DentistsPage() {
       <div className="mt-10 grid gap-6 md:grid-cols-2">
         <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <div className="grid h-72 place-items-center bg-[#e7f3f4] text-7xl text-[#087f8c]">ML</div>
-          <div className="p-6"><h2 className="text-xl font-bold">Dr. Maya Lohana</h2><p className="mt-1 text-sm font-semibold text-[#087f8c]">General & Cosmetic Dentistry</p><p className="mt-3 text-sm leading-6 text-slate-500">12 years of experience providing patient-first restorative and cosmetic care.</p></div>
+          <div className="p-6"><h2 className="text-xl font-bold">Dr. Mayank Lohana</h2><p className="mt-1 text-sm font-semibold text-[#087f8c]">General & Cosmetic Dentistry</p><p className="mt-3 text-sm leading-6 text-slate-500">Patient-first dental care with a focus on comfort and complete oral health.</p></div>
         </article>
       </div>
     </main>
