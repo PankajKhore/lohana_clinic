@@ -14,16 +14,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Please choose a future date and time" }, { status: 400 });
   }
 
-  let result;
+  let result: {
+    appointment: { id: string };
+    dentistName: string;
+    serviceName: string;
+  };
   try {
-  result = await prisma.$transaction(async (tx: { dentist: { findUnique: (arg0: { where: { id: string; }; include: { user: boolean; }; }) => any; }; service: { findUnique: (arg0: { where: { id: string; }; }) => any; }; appointment: { findFirst: (arg0: { where: { dentistId: any; startAt: Date; status: { in: string[]; }; }; }) => any; create: (arg0: { data: { patientId: any; dentistId: any; serviceId: any; startAt: Date; endAt: Date; reason: string; notes: string | undefined; }; }) => any; }; user: { findUnique: (arg0: { where: { email: string; }; }) => any; create: (arg0: { data: { email: string; name: string; phone: string; passwordHash: string; role: string; patient: { create: {}; }; }; }) => any; }; patient: { upsert: (arg0: { where: { userId: any; }; update: {}; create: { userId: any; }; }) => any; }; }) => {
+  result = await prisma.$transaction(async (tx:any) => {
     const dentist = await tx.dentist.findUnique({ where: { id: data.dentistId }, include: { user: true } });
     const service = await tx.service.findUnique({ where: { id: data.serviceId } });
     if (!dentist || !dentist.active || !service || !service.active) throw new Error("UNAVAILABLE");
 
     const endAt = new Date(startAt.getTime() + service.duration * 60000);
     const conflict = await tx.appointment.findFirst({
-      where: { dentistId: dentist.id, startAt, status: { in: ["PENDING", "CONFIRMED"] } },
+      where: { dentistId: dentist.id, startAt, status: { in: ["PENDING", "CONFIRMED"] as const } },
     });
     if (conflict) throw new Error("DOUBLE_BOOKING");
 

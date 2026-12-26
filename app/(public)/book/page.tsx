@@ -60,7 +60,7 @@ export default function BookPage() {
             <fieldset><legend className="text-sm font-bold">Available time</legend><div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">{slots.length ? slots.map(slot => <label key={slot} className="cursor-pointer"><input className="peer sr-only" type="radio" name="time" value={slot} required/><span className="block rounded-lg border px-2 py-2 text-center text-sm peer-checked:border-[#087f8c] peer-checked:bg-[#087f8c] peer-checked:text-white">{slot}</span></label>) : <p className="col-span-full text-sm text-slate-400">Select a dentist and date to see times.</p>}</div></fieldset>
             <label className="text-sm font-bold">Reason for appointment<textarea required name="reason" rows={3} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 font-normal" /></label>
             <label className="text-sm font-bold">Additional notes<textarea name="notes" rows={2} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 font-normal" /></label>
-            <button disabled={loading} className="rounded-lg bg-[#087f8c] px-5 py-3.5 font-bold text-white disabled:opacity-60">{loading ? "Booking..." : "Request Appointment"}</button>
+            <button disabled={loading} className="liquid-button px-5 py-3.5 font-bold text-white disabled:opacity-60">{loading ? "Booking..." : "Request Appointment"}</button>
           </form>
         </div>
       </div>
