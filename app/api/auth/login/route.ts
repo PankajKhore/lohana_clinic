@@ -11,7 +11,12 @@ const loginSchema = z.object({
 
 export async function POST(request: NextRequest) {
   const body = loginSchema.safeParse(await request.json());
-  if (!body.success) return NextResponse.json({ error: "Invalid login details" }, { status: 400 });
+  if (!body.success) {
+    return NextResponse.json({
+      error: "Invalid login details",
+      issues: body.error.issues.map((issue) => `${issue.path.join(".") || "form"}: ${issue.message}`),
+    }, { status: 400 });
+  }
 
   const user = await prisma.user.findUnique({ where: { email: body.data.email.toLowerCase() } });
   if (!user || !user.active || !(await bcrypt.compare(body.data.password, user.passwordHash))) {

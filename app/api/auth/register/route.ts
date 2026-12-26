@@ -13,7 +13,12 @@ const schema = z.object({
 
 export async function POST(request: NextRequest) {
   const parsed = schema.safeParse(await request.json());
-  if (!parsed.success) return NextResponse.json({error:"Please check the registration details"}, {status:400});
+  if (!parsed.success) {
+    return NextResponse.json({
+      error: "Please check the registration details",
+      issues: parsed.error.issues.map((issue) => `${issue.path.join(".") || "form"}: ${issue.message}`),
+    }, { status: 400 });
+  }
   const email = parsed.data.email.toLowerCase();
   if (await prisma.user.findUnique({where:{email}})) return NextResponse.json({error:"An account already exists for this email"}, {status:409});
   const passwordHash = await bcrypt.hash(parsed.data.password,12);
