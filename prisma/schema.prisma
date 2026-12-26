@@ -1,0 +1,242 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  DENTIST
+  RECEPTIONIST
+  PATIENT
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  REJECTED
+  NO_SHOW
+}
+
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  REFUNDED
+  PARTIAL
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  HIDDEN
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  phone        String?
+  role         Role     @default(PATIENT)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  patient      Patient?
+  dentist      Dentist?
+  auditLogs    AuditLog[]
+  emailNotifications EmailNotification[] @relation("EmailNotificationsActor")
+
+  @@index([role, active])
+}
+
+model Patient {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  dateOfBirth DateTime?
+  address     String?
+  medicalNotes String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+  reviews      Review[]
+  payments     Payment[]
+
+  @@index([userId])
+}
+
+model Dentist {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  specialization String
+  bio            String?
+  imageUrl       String?
+  experience     Int      @default(0)
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments  Appointment[]
+  availabilities DentistAvailability[]
+
+  @@index([active])
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String
+  imageUrl    String?
+  price       Decimal  @db.Decimal(10, 2)
+  duration    Int
+  category    String
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  appointments Appointment[]
+
+  @@index([active, category])
+}
+
+model Appointment {
+  id            String            @id @default(cuid())
+  patientId     String
+  dentistId     String
+  serviceId     String
+  startAt       DateTime
+  endAt         DateTime
+  status        AppointmentStatus @default(PENDING)
+  reason        String?
+  notes         String?
+  cancelledAt   DateTime?
+  rejectionReason String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  patient   Patient @relation(fields: [patientId], references: [id])
+  dentist   Dentist @relation(fields: [dentistId], references: [id])
+  service   Service @relation(fields: [serviceId], references: [id])
+  payments  Payment[]
+  emailNotifications EmailNotification[]
+
+  @@unique([dentistId, startAt])
+  @@index([patientId, startAt])
+  @@index([dentistId, status, startAt])
+  @@index([status, startAt])
+}
+
+model DentistAvailability {
+  id        String   @id @default(cuid())
+  dentistId String
+  dayOfWeek Int
+  startTime String
+  endTime   String
+  active    Boolean  @default(true)
+
+  dentist Dentist @relation(fields: [dentistId], references: [id], onDelete: Cascade)
+
+  @@unique([dentistId, dayOfWeek, startTime])
+  @@index([dentistId, dayOfWeek, active])
+}
+
+model Review {
+  id        String       @id @default(cuid())
+  patientId String
+  rating    Int
+  title     String?
+  comment   String
+  status    ReviewStatus @default(PENDING)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([status, rating])
+  @@index([patientId])
+}
+
+model EmailNotification {
+  id             String      @id @default(cuid())
+  recipientEmail String
+  recipientName  String?
+  subject        String
+  body           String
+  status         EmailStatus @default(PENDING)
+  attempts       Int         @default(0)
+  error          String?
+  sentAt         DateTime?
+  actorId        String?
+  appointmentId  String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  actor       User?        @relation("EmailNotificationsActor", fields: [actorId], references: [id])
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+
+  @@index([status, createdAt])
+  @@index([appointmentId])
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  patientId     String
+  appointmentId String?
+  amount        Decimal       @db.Decimal(10, 2)
+  status        PaymentStatus @default(PENDING)
+  method        String?
+  paidAt        DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  patient     Patient      @relation(fields: [patientId], references: [id])
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+
+  @@index([status, createdAt])
+  @@index([patientId])
+}
+
+model ClinicSettings {
+  id             String   @id @default(cuid())
+  clinicName     String   @default("Lohana Dental Clinic")
+  logoUrl        String?
+  phone          String?
+  email          String?
+  address        String?
+  workingHours   String?
+  slotDuration   Int      @default(30)
+  socialLinks    Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String?
+  metadata  Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([actorId, createdAt])
+  @@index([entity, entityId])
+}
