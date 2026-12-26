@@ -38,7 +38,7 @@ export default function BookPage() {
 
   if (success) return (
     <main className="grid min-h-[600px] place-items-center px-5">
-      <div className="max-w-md text-center"><CheckCircle2 className="mx-auto text-[#087f8c]" size={64}/><h1 className="mt-5 text-3xl font-bold">Appointment requested</h1><p className="mt-3 text-slate-600">We sent a confirmation email and will notify you when the appointment is confirmed.</p><Link href="/" className="mt-6 inline-block rounded-lg bg-[#087f8c] px-5 py-3 font-bold text-white">Return home</Link></div>
+      <div className="max-w-md text-center"><CheckCircle2 className="mx-auto text-[#087f8c]" size={64}/><h1 className="mt-5 text-3xl font-bold">Appointment requested</h1><p className="mt-3 text-slate-600">We sent a confirmation email and will notify you when the appointment is confirmed.</p><Link href="/" className="liquid-button mt-6 inline-block px-5 py-3 font-bold text-white">Return home</Link></div>
     </main>
   );
 
@@ -50,7 +50,7 @@ export default function BookPage() {
           <form onSubmit={handleSubmit} className="grid gap-5 p-6 md:p-8">
             {error && <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
             <div className="grid gap-5 sm:grid-cols-2">
-              <label className="text-sm font-bold">Patient name<input required name="patientName" className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 font-normal outline-none focus:border-[#087f8c]" /></label>
+              <label className="text-sm font-bold">Patient name<input required name="patientName" className="mt-2 w-full rounded-[14px_14px_14px_26px] border border-slate-300 px-3 py-3 font-normal outline-none focus:border-[#087f8c]" /></label>
               <label className="text-sm font-bold">Email address<input required type="email" name="email" className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 font-normal outline-none focus:border-[#087f8c]" /></label>
               <label className="text-sm font-bold">Phone number<input required name="phone" className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 font-normal outline-none focus:border-[#087f8c]" /></label>
               <label className="text-sm font-bold">Dental service<select required name="serviceId" className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 font-normal"><option value="">Select service</option>{services.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>

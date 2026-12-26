@@ -32,7 +32,7 @@ export function PublicHeader() {
             Book Appointment
           </a>
         </div>
-        <button className="grid size-10 place-items-center rounded-lg border sm:hidden" onClick={() => setOpen(!open)} aria-label="Toggle menu">
+        <button className="grid size-11 place-items-center border border-slate-200 bg-white shadow-sm sm:hidden" onClick={() => setOpen(!open)} aria-label="Toggle menu">
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
