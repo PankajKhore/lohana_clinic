@@ -88,11 +88,11 @@ export function ReviewForm() {
           </fieldset>
           <label className="text-sm font-semibold text-slate-800">
             Review title <span className="font-normal text-slate-400">(optional)</span>
-            <input name="title" maxLength={120} placeholder="Give your review a short title" className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none transition placeholder:text-slate-400 focus:border-[#087f8c] focus:ring-2 focus:ring-[#087f8c]/15" />
+            <input name="title" maxLength={120} placeholder="Give your review a short title" className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none transition placeholder:text-slate-400 focus:border-[#087f8c]" />
           </label>
           <label className="text-sm font-semibold text-slate-800">
             Your review
-            <textarea required minLength={5} maxLength={2000} name="comment" rows={4} placeholder="What went well during your visit?" className="mt-2 w-full resize-y rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none transition placeholder:text-slate-400 focus:border-[#087f8c] focus:ring-2 focus:ring-[#087f8c]/15" />
+            <textarea required minLength={5} maxLength={2000} name="comment" rows={4} placeholder="What went well during your visit?" className="mt-2 w-full resize-y rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none transition placeholder:text-slate-400 focus:border-[#087f8c]" />
           </label>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
             <p className="text-xs text-slate-500">Your review will be published after approval.</p>
